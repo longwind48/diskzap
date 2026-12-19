@@ -361,7 +361,10 @@ fn build_artifacts_only_scanned_with_root() {
 fn terraform_apply_removes_only_providers() {
     let home = scratch("terraform");
     let tf = home.join("code/infra/.terraform");
-    write_file(&tf.join("providers/registry.terraform.io/hashicorp/aws/6.0.0/darwin_arm64/bin"), 4096);
+    write_file(
+        &tf.join("providers/registry.terraform.io/hashicorp/aws/6.0.0/darwin_arm64/bin"),
+        4096,
+    );
     write_file(&tf.join("environment"), 4);
     write_file(&home.join("code/infra/main.tf"), 10);
 
@@ -369,10 +372,22 @@ fn terraform_apply_removes_only_providers() {
     let dry = run(&home, &["--root", root.to_str().unwrap()]);
     assert!(reclaimable_for(&dry, "terraform-providers"));
 
-    run(&home, &["--apply", "--no-external", "--root", root.to_str().unwrap()]);
-    assert!(!tf.join("providers").exists(), "--apply must remove providers/");
-    assert!(tf.join("environment").exists(), "workspace selection must survive");
-    assert!(home.join("code/infra/main.tf").exists(), "config must survive");
+    run(
+        &home,
+        &["--apply", "--no-external", "--root", root.to_str().unwrap()],
+    );
+    assert!(
+        !tf.join("providers").exists(),
+        "--apply must remove providers/"
+    );
+    assert!(
+        tf.join("environment").exists(),
+        "workspace selection must survive"
+    );
+    assert!(
+        home.join("code/infra/main.tf").exists(),
+        "config must survive"
+    );
 
     fs::remove_dir_all(&home).ok();
 }
