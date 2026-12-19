@@ -8,7 +8,15 @@ Versions follow semver: a minor bump adds a flag or a surface, a patch fixes beh
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- `terraform-providers` build-artifact target. It reclaims only `.terraform/providers`, keeping the workspace selection and backend config beside it. One Mac had 34 copies of the AWS provider, 32 GB in total.
+- Nested names (`dir/sub`) in `NamedDirUnder`: the scanner matches `dir` and reclaims only `sub`.
+- Herdr desktop app mod (`herdr-app/mods/diskzap`). It adds the TUI plugin's two surfaces as palette entries: a dialog for the focused folder and a whole-machine report tab. Reclaiming needs a second click. The app ignores `herdr-plugin.toml`, so the TUI plugin alone never showed up there.
+
+### Changed
+
+- Docs no longer claim Docker's prune never shrinks the VM disk. On Docker Desktop for Mac, `Docker.raw` went from 37 GB to 10 GB on disk after in-VM cleanup. SKILL.md now has a Docker triage section and a "Deeper sweep" section for large files and duplicates.
 
 ## [0.3.0] - 2026-09-21
 

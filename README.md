@@ -217,6 +217,28 @@ This install builds from source, so it needs `cargo` on your `PATH`.
 </details>
 
 <details>
+<summary><b>As a Herdr app mod</b> — the same two surfaces in the desktop app</summary>
+
+The Herdr desktop app doesn't read `herdr-plugin.toml`; it extends itself with JavaScript mods in `~/.config/herdr-app/mods/`. diskzap ships one. Build the binary, then link the mod from your checkout:
+
+```bash
+cargo build --release
+ln -s "$PWD/herdr-app/mods/diskzap" ~/.config/herdr-app/mods/diskzap
+herdr-app check ~/.config/herdr-app/mods/diskzap
+```
+
+The mod finds the binary through that symlink (`target/release/diskzap` in the checkout), or falls back to a `diskzap` on your `PATH`. Two palette entries appear under `Cmd+Shift+P`:
+
+| Palette entry | What it opens |
+|---|---|
+| diskzap: reclaimable here | A dialog scoped to the focused terminal's folder, using `--only-roots`. |
+| diskzap: reclaimable on this machine | The whole-machine report (package caches, Docker) in its own tab. |
+
+Both show what's reclaimable first. **Reclaim** deletes only on a second click. Spaces on another machine are refused, since the binary runs on this computer. To bind a key, add a line to `keys.json`, for example `"global": { "cmd-alt-z": "mod.open:diskzap" }`. To scope to a fixed folder, open it with props: `tab.new {"mod": "diskzap", "props": {"cwd": "/path"}}`.
+
+</details>
+
+<details>
 <summary><b>Platform support</b> — macOS, Linux, and why Windows needs WSL</summary>
 
 | Environment | Works? |

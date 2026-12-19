@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "diskzap",
+  "overlay": { "kind": "dialog", "width": 560, "height": 400 },
+  "palette": [
+    { "title": "diskzap: reclaimable here", "command": "mod.open", "args": { "name": "diskzap" }, "words": "disk space clean cache build artifacts" },
+    { "title": "diskzap: reclaimable on this machine", "command": "tab.new", "args": { "name": "diskzap", "mod": "diskzap", "props": { "scope": "machine" } }, "words": "disk space clean cache docker report" }
+  ]
+}

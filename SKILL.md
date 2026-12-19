@@ -135,12 +135,28 @@ Two tiers are deliberately excluded from that and need to be asked for:
   running, stop it first: removing a live VM's disk risks a corrupt machine.
 
 Delegated cleanups (`docker system prune -f`, `brew cleanup --prune=all`) run the
-tool's own command rather than removing files. **Docker's prune does not shrink
-the VM disk file** — it frees space *inside* the VM, which the host may never get
-back. If the user's goal is host disk space, the `docker-desktop-disk` item is
-the one that delivers it, not the prune. Everything else is a bounded
+tool's own command rather than removing files. Everything else is a bounded
 `remove_dir_all`/`remove_file` of a path the tool already proved is inside an
 allowed location.
+
+### Docker: free space inside the VM before deleting its disk
+
+On Docker Desktop for Mac, `Docker.raw` is sparse and hands blocks back to the
+host as space is freed inside the VM. Measured on one Mac: removing unused images,
+orphaned volumes and the build cache shrank it from 37 GB to 10 GB on disk within
+about 20 seconds, with no restart. So triage inside the VM first, and keep
+`--include-vm-disks` for when the user wants everything gone. Measure with
+`du -h` on `Docker.raw` before and after (`ls` shows the apparent size, e.g. 460G).
+
+1. `docker system df` and `docker ps -a`. An image with no container is unused,
+   but check `docker images` `CreatedSince`: one built minutes ago probably
+   belongs to a live session, so ask before removing it.
+2. Remove stale images by name with `docker rmi <repo:tag>`.
+3. Anonymous volumes with no container are throwaway (compose venv and
+   node_modules volumes):
+   `docker volume ls -q -f dangling=true -f label=com.docker.volume.anonymous | xargs docker volume rm`.
+   Named volumes can hold real data; never remove them without asking.
+4. `docker builder prune -a -f` drops all build cache. Next build is slower.
 
 ### Testing against a fake `$HOME`? Pass `--no-external`
 
@@ -182,11 +198,31 @@ where a confident report is wrong:
 - **Anything not in the catalog.** `src/targets.rs` is the complete list. A big
   directory the tool doesn't mention isn't endorsed as safe — it's just unknown.
   When a user is genuinely out of space and the report looks small relative to
-  the problem, say so and offer to look around (`du -sh ~/* ~/.[a-z]*`) rather
-  than implying the report is exhaustive.
+  the problem, say so and offer to look around rather than implying the report
+  is exhaustive. See "Deeper sweep" below.
 - **Site-specific and corporate-internal caches** are deliberately absent from
   the public catalog, and on a work machine they can be the largest win of all.
   See `references/targets.md` for how to carry those locally.
+
+### Deeper sweep
+
+When the user asks for more, or when there are "duplicates or large files" to find. List what you find and get approval
+item by item before deleting anything.
+
+- `du -sh ~/* ~/.[!.]*` and `du -sh ~/Library/*`, run in the background; on a
+  full disk this takes minutes.
+- Large files: `fd -H -I -t f --size +200m . ~ -E 'Library/Containers/com.docker.docker'`.
+  Size them by allocated blocks (`stat -f %b`, times 512), not `%z`: OneDrive
+  and WorkDocs placeholders report full logical size but use no disk.
+- Duplicates are usually the same tool artifact copied per project, so group the
+  large-file list by path pattern before hashing anything. Known ones:
+  Terraform providers (now the `terraform-providers` target) and a per-device
+  Siri asset in every iOS simulator. `xcrun simctl delete unavailable` is
+  safe; erasing other simulators wipes their app data.
+- macOS volumes are case-insensitive: `~/Projects` and `~/projects` are one
+  directory (`ls -di` shows the same inode). Scan only one, or every total
+  doubles.
+- `fd` prints directories with a trailing `/`, so anchor path filters with `/?$`.
 
 ## Guardrails (why this is trustable)
 

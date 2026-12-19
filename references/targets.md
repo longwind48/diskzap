@@ -59,6 +59,14 @@ version-string dialects these tools use.
 | next | `.next` | — | `next build` |
 | cargo-target | `target` | `Cargo.toml`, `pom.xml`, `build.gradle`, `build.gradle.kts` | `cargo build` / `mvn package` |
 | pycache | `__pycache__` | — | recompiled on next import |
+| terraform-providers | `.terraform/providers` | — | `terraform init` (re-download) |
+
+`terraform-providers` matches the `.terraform` dir but reclaims only its
+`providers/` child. The rest of `.terraform` records the selected workspace
+(`environment`) and backend config; deleting it would silently point the next
+`plan` at the `default` workspace. Each working dir carries its own copy of the
+~0.8 GB AWS provider, so setting `plugin_cache_dir` in `~/.terraformrc` (the cache
+directory must exist) makes later inits symlink one shared copy.
 
 Scanned only when you pass `--root PATH`, so diskzap never walks your whole
 home directory unprompted.
@@ -88,9 +96,11 @@ Never `docker system prune -a` (would remove tagged images) and never
 `--volumes` (would remove named volumes / data). diskzap never manipulates
 these tools' files directly.
 
-**Docker's prune does not shrink the VM disk file.** It frees space *inside* the
-VM; on macOS and Windows the host may never get those blocks back. If the goal is
-host disk space, the `docker-desktop-disk` target below is what delivers it.
+On Docker Desktop for Mac, space freed inside the VM usually comes back to the
+host: `Docker.raw` is sparse, and on one machine it shrank from 37 GB to 10 GB on
+disk about 20 seconds after removing images, anonymous volumes and the build cache.
+Check with `du -h` on the file before and after. Other engines and Windows may
+not return blocks; there, the VM-disk targets below are what deliver host space.
 These entries are reported without a size because the engine owns those numbers.
 
 **These are the only targets that are not confined by `$HOME`.** Every path
