@@ -4,3 +4,7 @@
 # imagegen scratch output; finals live in assets/
 output/
 .claude/skills/
+# Written by the Herdr app into a linked mod folder on every start
+herdr-app/mods/*/gpui-kit.d.ts
+herdr-app/mods/*/herdr.d.ts
+herdr-app/mods/*/jsconfig.json
