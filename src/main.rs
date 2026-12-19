@@ -496,7 +496,7 @@ fn remove_path(path: &Path) -> std::io::Result<()> {
 
 /// Delegated cleanup: we run the tool's own command rather than removing its
 /// files. Sizes are left to the tool, and `note` states what the command does
-/// NOT cover — for Docker that gap (prune does not shrink the VM disk) is the
+/// NOT cover — for Docker, whether the VM disk shrinks on the host — which is the
 /// difference between a report the user can trust and one they can't.
 fn handle_external(
     items: &mut Vec<Item>,

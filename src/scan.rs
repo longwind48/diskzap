@@ -164,10 +164,17 @@ pub fn find_named_dirs(root: &Path, name: &str, requires_sibling: &[&str], out: 
             continue;
         }
         let p = entry.path();
-        if entry.file_name() == name {
+        // "dir/sub" matches `dir` but reclaims only `sub`, so state beside it
+        // (e.g. `.terraform/environment`, the selected workspace) survives.
+        let (head, tail) = name.split_once('/').unwrap_or((name, ""));
+        if entry.file_name() == head {
             if requires_sibling.is_empty() || has_sibling(&p, requires_sibling) {
-                out.push(p); // matched — do not descend
-                continue;
+                if tail.is_empty() {
+                    out.push(p);
+                } else if fs::symlink_metadata(p.join(tail)).is_ok_and(|m| m.is_dir()) {
+                    out.push(p.join(tail));
+                }
+                continue; // matched — do not descend
             }
             // Named right but unproven: treat as an ordinary directory.
             find_named_dirs(&p, name, requires_sibling, out);

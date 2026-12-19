@@ -287,6 +287,18 @@ pub fn catalog() -> Vec<Target> {
             },
         },
         Target {
+            // Each working dir holds its own ~0.8GB AWS provider binary; one Mac
+            // had 34 copies (32GB). Only providers/ goes: the rest of .terraform
+            // records the selected workspace and backend.
+            id: "terraform-providers",
+            tier: BuildArtifact,
+            regenerates: "`terraform init` (re-download; set plugin_cache_dir in ~/.terraformrc to share one copy)",
+            kind: NamedDirUnder {
+                name: ".terraform/providers",
+                requires_sibling: &[],
+            },
+        },
+        Target {
             id: "pycache",
             tier: BuildArtifact,
             regenerates: "recompiled by Python on next import",
@@ -303,7 +315,7 @@ pub fn catalog() -> Vec<Target> {
             kind: External {
                 probe: "docker",
                 apply_args: &["system", "prune", "-f"],
-                note: "prunes dangling images + build cache inside the VM; does NOT shrink the VM disk file — see the docker-desktop-disk item for that",
+                note: "prunes dangling images + build cache inside the VM; on Docker Desktop the raw disk usually shrinks to match (measure `du` of Docker.raw before/after)",
             },
         },
         Target {
